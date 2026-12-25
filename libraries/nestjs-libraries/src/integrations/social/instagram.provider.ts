@@ -12,6 +12,7 @@ import dayjs from 'dayjs';
 import {
   BadBody,
   Disconnect,
+  RefreshToken,
   SocialAbstract,
   ValidityMedia,
 } from '@gitroom/nestjs-libraries/integrations/social.abstract';
@@ -1448,17 +1449,39 @@ export class InstagramProvider
     const until = dayjs().startOf('day').unix();
     const since = dayjs().subtract(date, 'day').unix();
 
-    const { data, ...all } = await (
+    const { data, error } = await (
       await fetch(
         `https://${type}/${META_GRAPH_API_VERSION}/${id}/insights?metric=follower_count,reach&access_token=${accessToken}&period=day&since=${since}&until=${until}`
       )
     ).json();
 
-    const { data: data2, ...all2 } = await (
+    const { data: data2, error: error2 } = await (
       await fetch(
         `https://${type}/${META_GRAPH_API_VERSION}/${id}/insights?metric_type=total_value&metric=likes,views,comments,shares,saves,replies&access_token=${accessToken}&period=day&since=${since}&until=${until}`
       )
     ).json();
+
+    if (error || error2) {
+      console.warn('Instagram insights returned an error:', {
+        id,
+        error,
+        error2,
+      });
+      // 190 = expired or revoked token: flags the channel for reconnection
+      const invalidToken = [error, error2].find((e) => e?.code === 190);
+      if (invalidToken) {
+        throw new RefreshToken(
+          'instagram-analytics',
+          JSON.stringify(invalidToken),
+          '{}'
+        );
+      }
+      // Throw so checkAnalytics doesn't cache the empty result for an hour.
+      if (error && error2) {
+        throw new Error(error2.message);
+      }
+    }
+
     const analytics = [];
 
     analytics.push(
@@ -1473,7 +1496,7 @@ export class InstagramProvider
     );
 
     analytics.push(
-      ...data2.map((d: any) => ({
+      ...(data2 || []).map((d: any) => ({
         label: this.setTitle(d.name),
         percentageChange: 5,
         data: [
