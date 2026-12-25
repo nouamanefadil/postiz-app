@@ -1,0 +1,56 @@
+// Tayra Social regression test, run by CI (.github/workflows/ci.yml).
+// Instagram analytics: a rejected token must flag the channel for reconnection
+// instead of looking like an account without data.
+// No network: fetch is stubbed with canned Meta responses. Dummy tokens only.
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/instagram.provider';
+import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+
+const series = {
+  data: [{ name: 'reach', values: [{ value: 7, end_time: '2026-12-24' }] }],
+};
+const totals = { data: [{ name: 'likes', total_value: { value: 3 } }] };
+const failed = (code: number) => ({ error: { code, message: `error ${code}` } });
+
+const load = async (first: object, second: object) => {
+  const original = globalThis.fetch;
+  const warn = console.warn;
+  console.warn = () => {};
+  globalThis.fetch = (async (url: string) => ({
+    json: async () => (String(url).includes('total_value') ? second : first),
+  })) as any;
+  try {
+    return (await new InstagramProvider().analytics('1', 'dummy', 7)).map(
+      (p) => p.label
+    );
+  } finally {
+    globalThis.fetch = original;
+    console.warn = warn;
+  }
+};
+
+(async () => {
+  assert.deepEqual(await load(series, totals), ['Reach', 'Likes']);
+
+  // Expired or revoked token
+  await assert.rejects(load(failed(190), failed(190)), RefreshToken);
+  await assert.rejects(load(series, failed(190)), RefreshToken);
+
+  // One rejected request keeps the metrics of the other
+  assert.deepEqual(await load(series, failed(100)), ['Reach']);
+  assert.deepEqual(await load(failed(100), totals), ['Likes']);
+
+  // Both rejected: throws, so the empty result is not cached for an hour,
+  // and it does not ask to reconnect a valid token
+  await assert.rejects(
+    load(failed(100), failed(100)),
+    (err) => !(err instanceof RefreshToken) && /error 100/.test(String(err))
+  );
+
+  console.log('instagram-analytics: OK');
+  process.exit(0);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
