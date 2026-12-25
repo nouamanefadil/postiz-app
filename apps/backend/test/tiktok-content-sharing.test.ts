@@ -1,7 +1,7 @@
 // Tayra Social regression test, run by CI (.github/workflows/ci.yml).
 // TikTok Content Sharing Guidelines: the settings rules that block a post
-// (TikTokDto) and the creator_info dashboard function. No network: fetch is
-// stubbed with canned TikTok responses. Dummy tokens only.
+// (TikTokDto), the creator_info dashboard function and the access token expiry.
+// No network: fetch is stubbed with canned TikTok responses. Dummy tokens only.
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { plainToInstance } from 'class-transformer';
@@ -9,6 +9,8 @@ import { validate } from 'class-validator';
 import { TikTokDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/tiktok.dto';
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.provider';
+import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
+import { IntegrationsController } from '../src/api/routes/integrations.controller';
 
 const base = {
   title: '',
@@ -117,6 +119,78 @@ const errorsOf = async (settings: object) =>
   });
   const blocked = await provider.creatorInfo('dummy-token');
   assert.ok('error' in blocked && /cannot post right now/.test(blocked.error));
+
+  // An expired access token is not "cannot post": the screen refreshes the
+  // token and asks TikTok again.
+  const expired = {
+    data: {},
+    error: { code: 'access_token_invalid', message: 'The token is invalid' },
+  };
+  stub(expired);
+  await assert.rejects(provider.creatorInfo('expired-token'), RefreshToken);
+
+  const refreshed: string[] = [];
+  const integration = {
+    id: 'channel-1',
+    internalId: 'open-id',
+    providerIdentifier: 'tiktok',
+    token: 'expired-token',
+  };
+  const controller = Object.assign(
+    Object.create(IntegrationsController.prototype),
+    {
+      _integrationManager: new IntegrationManager(),
+      _integrationService: { getIntegrationById: async () => integration },
+      _refreshIntegrationService: {
+        refresh: async () => {
+          refreshed.push(integration.token);
+          integration.token = 'fresh-token';
+          return { accessToken: integration.token };
+        },
+      },
+    }
+  );
+  globalThis.fetch = (async (_: string, init: RequestInit) =>
+    new Response(
+      JSON.stringify(
+        (init.headers as Record<string, string>).Authorization ===
+          'Bearer fresh-token'
+          ? {
+              data: { creator_nickname: 'Maison Tayra' },
+              error: { code: 'ok' },
+            }
+          : expired
+      )
+    )) as typeof fetch;
+  const afterRefresh = await controller.functionIntegration(
+    { id: 'org-1' },
+    { id: 'channel-1', name: 'creatorInfo' }
+  );
+  assert.equal(afterRefresh.nickname, 'Maison Tayra');
+  assert.deepEqual(refreshed, ['expired-token']);
+
+  // The stored expiry is TikTok's own (2 hours), never longer, on connect and
+  // on refresh.
+  for (const [expires_in, stored] of [
+    [7200, 7200],
+    [3600, 3600],
+    [86400, 7200],
+    [undefined, 7200],
+  ]) {
+    stub({
+      access_token: 'a',
+      refresh_token: 'r',
+      expires_in,
+      scope: provider.scopes.join(','),
+      data: { user: { open_id: 'open-id', display_name: 'Maison Tayra' } },
+    });
+    const connected = await provider.authenticate({
+      code: 'code',
+      codeVerifier: 'verifier',
+    });
+    assert.equal(connected.expiresIn, stored);
+    assert.equal((await provider.refreshToken('r')).expiresIn, stored);
+  }
 
   globalThis.fetch = realFetch;
   console.log('tiktok-content-sharing: ok');
