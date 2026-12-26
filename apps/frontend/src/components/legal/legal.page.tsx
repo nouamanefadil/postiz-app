@@ -150,15 +150,17 @@ const LANGUAGES: { lang: LegalLang; label: string }[] = [
   { lang: 'fr', label: 'Français' },
 ];
 
-// Public page (no login, see proxy.ts) in the colours of the sign-in pages
-export const LegalPage = ({
+// The frame of the public pages (landing, Terms, Privacy): no login (see
+// proxy.ts), the colours of the sign-in pages, a header whose Terms and Privacy
+// links stay visible (never behind a menu), the language switch and the footer
+export const PublicFrame = ({
   lang,
   path,
-  document: { title, intro, sections },
+  children,
 }: {
   lang: LegalLang;
   path: string;
-  document: LegalDocument;
+  children: ReactNode;
 }) => {
   const linkClass = 'hover:text-white transition-colors';
   const ui = UI[lang];
@@ -173,7 +175,7 @@ export const LegalPage = ({
     >
       <header className="border-b border-white/10 bg-[#18222E]">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-[12px] px-[20px] py-[16px]">
-          <Link href="/" aria-label="Tayra Social">
+          <Link href={legalHref(lang, '/')} aria-label="Tayra Social">
             <LogoTextComponent />
           </Link>
           <nav className="flex gap-[20px] text-[14px]">
@@ -211,63 +213,82 @@ export const LegalPage = ({
             </a>
           ))}
         </nav>
-        <div className="mb-[16px] h-[3px] w-[48px] rounded-full bg-[#C9A753]" />
-        <h1 className="text-[32px] font-[700] leading-[1.2] tracking-[-0.5px] text-white lg:text-[40px]">
-          {title}
-        </h1>
-        <p className="mt-[8px] text-[14px]">
-          {ui.updated} {LEGAL.lastUpdated[lang]}
-        </p>
-        {LEGAL.draft && (
-          <p className="mt-[16px] max-w-[760px] rounded-[8px] bg-[#C9A753]/10 px-[14px] py-[10px] text-[14px] text-[#E5C97A] ring-1 ring-[#C9A753]/30">
-            {ui.draft}
-          </p>
-        )}
-        <div className="mt-[20px] max-w-[760px] text-[16px] leading-[1.7] [&_a]:text-[#E5C97A] [&_a]:underline [&_a]:underline-offset-2">
-          {intro}
-        </div>
-
-        <div className="mt-[40px] flex flex-col gap-[40px] lg:flex-row">
-          <nav
-            aria-label={ui.contents}
-            className="lg:sticky lg:top-[24px] lg:w-[260px] lg:shrink-0 lg:self-start"
-          >
-            <div className="rounded-[12px] bg-[#18222E] p-[20px]">
-              <div className="mb-[12px] text-[12px] font-[600] uppercase tracking-[1px] text-[#C9A753]">
-                {ui.contents}
-              </div>
-              <ol className="flex flex-col gap-[8px] text-[14px]">
-                {sections.map((section, index) => (
-                  <li key={section.id}>
-                    <a href={`#${section.id}`} className={linkClass}>
-                      {index + 1}. {section.title}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </nav>
-
-          <div className="min-w-0 max-w-[760px] flex-1 text-[16px] leading-[1.7] [&_a]:text-[#E5C97A] [&_a]:underline [&_a]:underline-offset-2 [&_h3]:mb-[8px] [&_h3]:mt-[20px] [&_h3]:text-[17px] [&_h3]:font-[600] [&_h3]:text-white [&_li]:mb-[6px] [&_ol]:mb-[14px] [&_ol]:list-decimal [&_ol]:ps-[22px] [&_p]:mb-[14px] [&_strong]:text-white [&_table]:mb-[16px] [&_table]:w-full [&_table]:text-[14px] [&_td]:border-t [&_td]:border-white/10 [&_td]:py-[8px] [&_td]:pe-[12px] [&_td]:align-top [&_th]:pb-[8px] [&_th]:pe-[12px] [&_th]:text-start [&_th]:font-[600] [&_th]:text-white [&_ul]:mb-[14px] [&_ul]:list-disc [&_ul]:ps-[22px]">
-            {sections.map((section, index) => (
-              <section
-                key={section.id}
-                id={section.id}
-                className="scroll-mt-[24px] border-t border-white/10 pt-[28px] pb-[12px] first:border-t-0 first:pt-0"
-              >
-                <h2 className="mb-[14px] text-[22px] font-[700] text-white">
-                  {index + 1}. {section.title}
-                </h2>
-                {section.body}
-              </section>
-            ))}
-          </div>
-        </div>
+        {children}
       </main>
 
       <footer className="border-t border-white/10 bg-[#18222E]">
         <SourceCodeNotice className="mx-auto max-w-[1120px] px-[20px] py-[24px]" />
       </footer>
     </div>
+  );
+};
+
+// Terms of Service and Privacy Policy
+export const LegalPage = ({
+  lang,
+  path,
+  document: { title, intro, sections },
+}: {
+  lang: LegalLang;
+  path: string;
+  document: LegalDocument;
+}) => {
+  const linkClass = 'hover:text-white transition-colors';
+  const ui = UI[lang];
+  return (
+    <PublicFrame lang={lang} path={path}>
+      <div className="mb-[16px] h-[3px] w-[48px] rounded-full bg-[#C9A753]" />
+      <h1 className="text-[32px] font-[700] leading-[1.2] tracking-[-0.5px] text-white lg:text-[40px]">
+        {title}
+      </h1>
+      <p className="mt-[8px] text-[14px]">
+        {ui.updated} {LEGAL.lastUpdated[lang]}
+      </p>
+      {LEGAL.draft && (
+        <p className="mt-[16px] max-w-[760px] rounded-[8px] bg-[#C9A753]/10 px-[14px] py-[10px] text-[14px] text-[#E5C97A] ring-1 ring-[#C9A753]/30">
+          {ui.draft}
+        </p>
+      )}
+      <div className="mt-[20px] max-w-[760px] text-[16px] leading-[1.7] [&_a]:text-[#E5C97A] [&_a]:underline [&_a]:underline-offset-2">
+        {intro}
+      </div>
+
+      <div className="mt-[40px] flex flex-col gap-[40px] lg:flex-row">
+        <nav
+          aria-label={ui.contents}
+          className="lg:sticky lg:top-[24px] lg:w-[260px] lg:shrink-0 lg:self-start"
+        >
+          <div className="rounded-[12px] bg-[#18222E] p-[20px]">
+            <div className="mb-[12px] text-[12px] font-[600] uppercase tracking-[1px] text-[#C9A753]">
+              {ui.contents}
+            </div>
+            <ol className="flex flex-col gap-[8px] text-[14px]">
+              {sections.map((section, index) => (
+                <li key={section.id}>
+                  <a href={`#${section.id}`} className={linkClass}>
+                    {index + 1}. {section.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </nav>
+
+        <div className="min-w-0 max-w-[760px] flex-1 text-[16px] leading-[1.7] [&_a]:text-[#E5C97A] [&_a]:underline [&_a]:underline-offset-2 [&_h3]:mb-[8px] [&_h3]:mt-[20px] [&_h3]:text-[17px] [&_h3]:font-[600] [&_h3]:text-white [&_li]:mb-[6px] [&_ol]:mb-[14px] [&_ol]:list-decimal [&_ol]:ps-[22px] [&_p]:mb-[14px] [&_strong]:text-white [&_table]:mb-[16px] [&_table]:w-full [&_table]:text-[14px] [&_td]:border-t [&_td]:border-white/10 [&_td]:py-[8px] [&_td]:pe-[12px] [&_td]:align-top [&_th]:pb-[8px] [&_th]:pe-[12px] [&_th]:text-start [&_th]:font-[600] [&_th]:text-white [&_ul]:mb-[14px] [&_ul]:list-disc [&_ul]:ps-[22px]">
+          {sections.map((section, index) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="scroll-mt-[24px] border-t border-white/10 pt-[28px] pb-[12px] first:border-t-0 first:pt-0"
+            >
+              <h2 className="mb-[14px] text-[22px] font-[700] text-white">
+                {index + 1}. {section.title}
+              </h2>
+              {section.body}
+            </section>
+          ))}
+        </div>
+      </div>
+    </PublicFrame>
   );
 };
