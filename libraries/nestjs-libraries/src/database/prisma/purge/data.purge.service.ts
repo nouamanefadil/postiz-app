@@ -226,6 +226,8 @@ export class DataPurgeService {
         await tx.plugs.deleteMany({ where: posts });
         await tx.exisingPlugData.deleteMany({ where: posts });
         await tx.integrationsWebhooks.deleteMany({ where: posts });
+        // names and comments of people who triggered an automation
+        await tx.automationRun.deleteMany({ where: posts });
         await tx.integration.delete({ where: { id } });
         return true;
       },
@@ -276,6 +278,8 @@ export class DataPurgeService {
         await tx.errors.deleteMany({ where: org });
         await tx.post.deleteMany({ where: posts });
 
+        await tx.automationRun.deleteMany({ where: org });
+        await tx.automation.deleteMany({ where: org });
         await tx.plugs.deleteMany({ where: { OR: [org, { integration }] } });
         await tx.exisingPlugData.deleteMany({ where: { integration } });
         await tx.integrationsWebhooks.deleteMany({

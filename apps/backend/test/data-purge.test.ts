@@ -112,6 +112,33 @@ async function media(
     data: { organizationId, name, path: file(name), deletedAt },
   });
 }
+async function automationRun(
+  organizationId: string,
+  automationId: string,
+  integrationId: string
+) {
+  return prisma.automationRun.create({
+    data: {
+      organizationId,
+      automationId,
+      integrationId,
+      platform: 'instagram',
+      accountId: id(),
+      releaseId: id(),
+      eventId: id(),
+      senderId: id(),
+      text: 'comment',
+    },
+  });
+}
+// with one run on the channel
+async function automation(organizationId: string, integrationId: string) {
+  const a = await prisma.automation.create({
+    data: { organizationId, name: 'a', platform: 'instagram', data: '{}' },
+  });
+  await automationRun(organizationId, a.id, integrationId);
+  return a;
+}
 const exists = async (model: any, rowId: string) =>
   !!(await model.findUnique({ where: { id: rowId } }));
 
@@ -161,6 +188,8 @@ const exists = async (model: any, rowId: string) =>
     data: { oauthAppId: app.id, userId: owner.id, organizationId: closed.id },
   });
 
+  const closedAutomation = await automation(closed.id, closedChannel.id);
+
   // A workspace closed 10 days ago: kept
   const recentlyClosed = await org(RECENT);
 
@@ -169,6 +198,8 @@ const exists = async (model: any, rowId: string) =>
   const channel = await integration(live.id);
   const oldChannel = await integration(live.id, OLD, file('old-avatar.png'));
   const oldChannelPost = await post(live.id, oldChannel.id); // never deleted itself
+  const liveAutomation = await automation(live.id, oldChannel.id);
+  const liveRun = await automationRun(live.id, liveAutomation.id, channel.id);
   const recentChannel = await integration(live.id, RECENT);
   const oldPost = await post(live.id, channel.id, OLD);
   const recentPost = await post(live.id, channel.id, RECENT);
@@ -256,6 +287,13 @@ const exists = async (model: any, rowId: string) =>
   assert.ok(!(await exists(prisma.integration, oldChannel.id)));
   assert.ok(!(await exists(prisma.post, oldChannelPost.id)));
   assert.ok(!onDisk('old-avatar.png'));
+  assert.ok(!(await exists(prisma.automation, closedAutomation.id)));
+  assert.equal(
+    await prisma.automationRun.count({
+      where: { integrationId: { in: [closedChannel.id, oldChannel.id] } },
+    }),
+    0
+  );
   assert.ok(!(await exists(prisma.post, oldPost.id)));
   assert.ok(!(await exists(prisma.media, oldMedia.id)));
   assert.ok(!onDisk('old.png'));
@@ -270,6 +308,8 @@ const exists = async (model: any, rowId: string) =>
   assert.ok(await exists(prisma.organization, recentlyClosed.id));
   assert.ok(await exists(prisma.organization, live.id));
   assert.ok(await exists(prisma.integration, channel.id));
+  assert.ok(await exists(prisma.automation, liveAutomation.id));
+  assert.ok(await exists(prisma.automationRun, liveRun.id));
   assert.ok(await exists(prisma.integration, recentChannel.id));
   assert.ok(await exists(prisma.post, recentPost.id));
   assert.ok(await exists(prisma.post, livePost.id));

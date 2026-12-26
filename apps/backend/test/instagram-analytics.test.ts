@@ -21,12 +21,21 @@ const load = async (first: object, second: object) => {
   const warn = console.warn;
   console.warn = () => {};
   globalThis.fetch = (async (url: string) => ({
-    json: async () => (String(url).includes('total_value') ? second : first),
+    json: async () =>
+      // the extra metrics and breakdowns (separate requests) are left empty
+      String(url).includes('metric=likes,views,comments,shares,saves,replies&')
+        ? second
+        : String(url).includes('total_value')
+        ? { data: [] }
+        : first,
   })) as any;
   try {
     const metrics = await new InstagramProvider().analytics('1', 'dummy', 7);
     // Nothing is compared with a previous period: 0 shows no trend
     assert.ok(metrics.every((p) => p.percentageChange === 0));
+    // Reach counts unique accounts per day: adding the days would overstate it
+    const reach = metrics.find((p) => p.label === 'Reach');
+    assert.ok(!reach || reach.aggregation === 'average');
     return metrics.map((p) => p.label);
   } finally {
     globalThis.fetch = original;
@@ -58,6 +67,15 @@ const load = async (first: object, second: object) => {
     load(failed(100), failed(100)),
     (err) => !(err instanceof RefreshToken) && /error 100/.test(String(err))
   );
+
+  // Unified Login can store the account id as the login's id too: that channel
+  // is finished and must be able to post
+  const provider = new InstagramProvider();
+  delete process.env.INSTAGRAM_UNIFIED_CONFIG_ID;
+  assert.equal(provider.isPageId('17841400000000000'), false);
+  process.env.INSTAGRAM_UNIFIED_CONFIG_ID = 'dummy';
+  assert.equal(provider.isPageId('17841400000000000'), true);
+  assert.equal(provider.isPageId('122100000000000000'), false);
 
   console.log('instagram-analytics: OK');
   process.exit(0);
