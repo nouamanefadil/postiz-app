@@ -49,7 +49,8 @@ Runs on every pull request into `main` and every push to `main`.
 | Type check frontend | `tsc --noEmit -p apps/frontend/tsconfig.json` | yes |
 | ESLint | changed files under `apps/frontend/src`, frontend config | **no** (see below) |
 | Regression tests | `apps/backend/test/*.test.ts` (`node:assert` scripts, run with the installed `@swc-node/register`), with a throwaway Postgres service (`DATABASE_URL`, schema from `pnpm run prisma-db-push`) | yes |
-| Shellcheck | `deploy/vps/*.sh` | yes |
+| Shellcheck | `deploy/vps/*.sh`, `deploy/test/*.sh` | yes |
+| Deploy cleanup test | `deploy/test/deploy-cleanup.test.sh`: the real `deploy.sh` against a fake `docker` | yes |
 | Compose | `docker compose -f docker-compose.yaml config` | yes |
 | Docker build (PRs) | `Dockerfile.dev`, BuildKit checks, image contents check | yes |
 | DB schema gate | label required when `schema.prisma` changes | yes |
@@ -152,6 +153,11 @@ stdout; failed-container logs are saved on the server in `/var/log/tayra-deploy/
 7. **Failure:** saves the failed container's logs on the server, writes the digest-pinned
    previous image back, recreates `postiz`, runs the full health check again.
    **The database is never restored automatically.**
+8. **Cleanup, only after a healthy deploy.** Each image takes about 7 GB, so only 3 Tayra
+   Social images stay on the server: the live one, the rollback target and the newest
+   other. Older `sha-` tags are removed with `docker image rm`, without `--force`, about
+   2 minutes each. Other projects' images are never candidates, and a failed removal only
+   logs a warning. Removed versions stay in GHCR and are pulled again when needed.
 
 Exit codes, also shown in the GitHub job summary:
 
@@ -454,6 +460,7 @@ cd /opt/postiz
 head -1 /var/lib/tayra-deploy/history             # previous=ghcr.io/gitroomhq/postiz-app@sha256:…
 OFFICIAL='ghcr.io/gitroomhq/postiz-app@sha256:875e61ac5d0ac43c3dec78a78a7032dfb03d9a8c6d4936ebb18adb606cc207c5'  # v2.26.0, check it matches
 printf '%s\n' 'services:' '  postiz:' "    image: $OFFICIAL" > docker-compose.image.yml
+docker pull "$OFFICIAL"                           # no longer kept on the server
 docker compose up -d --no-deps --pull never postiz
 /opt/tayra-deploy/health-check.sh
 ```
@@ -568,4 +575,5 @@ Rollback: copy the backup back over `docker-compose.override.yml`, then
 | `database backup failed` | `postiz-postgres` down, or less than 2 GB free (`df -h /`) |
 | Health check times out | read `/var/log/tayra-deploy/deploy-<run>-failed-container.log` on the server |
 | `a pm2 process restarted during the soak` | usually the worker (`orchestrator`) losing Temporal or Redis |
+| `cleanup could not remove …` | the deploy itself is fine. A container still uses that image, or Docker was busy; the next deploy tries again |
 | `another deploy is running` | a previous run still holds the lock; wait, or check `ps aux | grep deploy.sh` |

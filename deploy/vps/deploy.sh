@@ -13,7 +13,8 @@
 # through a forced command + sudo (see deploy/README.md). It only ever recreates
 # the single `postiz` service (`up -d --no-deps`); it never touches the database,
 # Redis, Temporal, Elasticsearch, volumes, networks or other projects, and never
-# restores the database automatically.
+# restores the database automatically. After a healthy deploy it removes this
+# app's old images (see prune_images).
 #
 # Everything written to stdout ends up in the (public) GitHub Actions log, so
 # it prints status lines only. Container logs go to a root-only file.
@@ -29,6 +30,7 @@ LOG_DIR="${LOG_DIR:-/var/log/tayra-deploy}"
 STATE_DIR="${STATE_DIR:-/var/lib/tayra-deploy}"
 LOCK_FILE="${LOCK_FILE:-/run/lock/tayra-deploy.lock}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-600}"
+KEEP_IMAGES="${KEEP_IMAGES:-3}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 TAG="${1:-}"
@@ -70,6 +72,30 @@ compose_image() {
 }
 
 image_label() { docker image inspect -f "{{index .Config.Labels \"$2\"}}" "$1" 2>/dev/null || true; }
+
+# Each image takes about 7 GB. Keep $KEEP_IMAGES of ours: the live one, the rollback
+# target, then the newest others. Only sha- tags of $IMAGE_REPO are candidates, and
+# without --force Docker refuses to remove an image a container uses.
+# Called with `|| true`: a failed cleanup must never roll back a healthy deploy.
+prune_images() {
+  local live target list tag id kept=1
+  live="$(docker image inspect -f '{{.Id}}' "$NEW_IMAGE")" || return 0
+  target="$(docker image inspect -f '{{.Id}}' "$ROLLBACK_REF")" || return 0
+  list="$(docker image ls "$IMAGE_REPO" --format '{{.CreatedAt}}|{{.Tag}}' | sort -r)" || return 0
+  # The rollback target may be another repository's image (the official one).
+  case "$ROLLBACK_REF" in "$IMAGE_REPO"[:@]*) kept=2 ;; esac
+  while IFS='|' read -r _ tag; do
+    [[ "$tag" =~ ^sha-[0-9a-f]{40}$ ]] || continue
+    id="$(docker image inspect -f '{{.Id}}' "$IMAGE_REPO:$tag")" || continue
+    if [ "$id" = "$live" ] || [ "$id" = "$target" ]; then continue; fi
+    if [ "$kept" -lt "$KEEP_IMAGES" ]; then kept=$((kept + 1)); continue; fi
+    if docker image rm "$IMAGE_REPO:$tag" > /dev/null; then
+      log "cleanup: removed old image $tag"
+    else
+      log "WARNING: cleanup could not remove $tag; the deploy is not affected"
+    fi
+  done <<< "$list"
+}
 
 SWITCHED=0
 ROLLING_BACK=0
@@ -182,6 +208,7 @@ main() {
 
   echo "$RUN_ID $TAG ok previous=$ROLLBACK_REF backup=$BACKUP_FILE" >> "$STATE_DIR/history"
   log "SUCCESS: $NEW_IMAGE is live and healthy"
+  prune_images || true
 }
 
 # One deploy at a time on this server (GitHub concurrency is the first guard).

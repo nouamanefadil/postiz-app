@@ -100,7 +100,10 @@ jobs:
           cd apps/frontend && pnpm exec eslint "${files[@]}"
 
       - name: Shellcheck deploy scripts
-        run: shellcheck deploy/vps/*.sh
+        run: shellcheck deploy/vps/*.sh deploy/test/*.sh
+
+      - name: Test deploy image cleanup
+        run: bash deploy/test/deploy-cleanup.test.sh
 
       - name: Validate Docker Compose file
         run: docker compose -f docker-compose.yaml config --quiet
