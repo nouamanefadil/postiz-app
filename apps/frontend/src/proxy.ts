@@ -75,6 +75,17 @@ export async function proxy(request: NextRequest) {
     return topResponse;
   }
 
+  // Tayra Social: signed-out visitors see the public website at /. A team
+  // invitation (?org=, then the org cookie) still goes to the sign-in pages.
+  if (
+    nextUrl.pathname === '/' &&
+    !authCookie &&
+    !nextUrl.searchParams.has('org') &&
+    !request.cookies.has('org')
+  ) {
+    return topResponse;
+  }
+
   // If the URL is logout, delete the cookie and redirect to login
   if (nextUrl.href.indexOf('/auth/logout') > -1) {
     const response = NextResponse.redirect(
