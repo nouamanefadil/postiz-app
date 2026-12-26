@@ -8,7 +8,10 @@ import { InstagramProvider } from '@gitroom/nestjs-libraries/integrations/social
 import { RefreshToken } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 
 const series = {
-  data: [{ name: 'reach', values: [{ value: 7, end_time: '2026-12-24' }] }],
+  data: ['follower_count', 'reach'].map((name) => ({
+    name,
+    values: [{ value: 7, end_time: '2026-12-24' }],
+  })),
 };
 const totals = { data: [{ name: 'likes', total_value: { value: 3 } }] };
 const failed = (code: number) => ({ error: { code, message: `error ${code}` } });
@@ -21,9 +24,10 @@ const load = async (first: object, second: object) => {
     json: async () => (String(url).includes('total_value') ? second : first),
   })) as any;
   try {
-    return (await new InstagramProvider().analytics('1', 'dummy', 7)).map(
-      (p) => p.label
-    );
+    const metrics = await new InstagramProvider().analytics('1', 'dummy', 7);
+    // Nothing is compared with a previous period: 0 shows no trend
+    assert.ok(metrics.every((p) => p.percentageChange === 0));
+    return metrics.map((p) => p.label);
   } finally {
     globalThis.fetch = original;
     console.warn = warn;
@@ -31,14 +35,21 @@ const load = async (first: object, second: object) => {
 };
 
 (async () => {
-  assert.deepEqual(await load(series, totals), ['Reach', 'Likes']);
+  assert.deepEqual(await load(series, totals), [
+    'New followers',
+    'Reach',
+    'Likes',
+  ]);
 
   // Expired or revoked token
   await assert.rejects(load(failed(190), failed(190)), RefreshToken);
   await assert.rejects(load(series, failed(190)), RefreshToken);
 
   // One rejected request keeps the metrics of the other
-  assert.deepEqual(await load(series, failed(100)), ['Reach']);
+  assert.deepEqual(await load(series, failed(100)), [
+    'New followers',
+    'Reach',
+  ]);
   assert.deepEqual(await load(failed(100), totals), ['Likes']);
 
   // Both rejected: throws, so the empty result is not cached for an hour,
