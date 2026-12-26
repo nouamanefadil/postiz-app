@@ -140,7 +140,11 @@ const errorsOf = async (settings: object) =>
     Object.create(IntegrationsController.prototype),
     {
       _integrationManager: new IntegrationManager(),
-      _integrationService: { getIntegrationById: async () => integration },
+      _integrationService: {
+        getIntegrationById: async () => integration,
+        // TikTok has no pages to select
+        needsPageSelection: () => false,
+      },
       _refreshIntegrationService: {
         refresh: async () => {
           refreshed.push(integration.token);

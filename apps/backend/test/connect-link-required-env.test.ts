@@ -62,6 +62,8 @@ const dashboard = new IntegrationsController(
   manager,
   service,
   {} as any,
+  {} as any,
+  {} as any,
   {} as any
 );
 const publicApi = new PublicIntegrationsController(
@@ -96,7 +98,16 @@ const refusedBy = (e: any): Out => ({
 const entry: Record<string, (p: string) => Promise<Out>> = {
   'dashboard Add Channel / invite / Reconnect': async (p) => {
     try {
-      const r: any = await dashboard.getIntegrationUrl(p, '', '', '', '', org);
+      const r: any = await dashboard.getIntegrationUrl(
+        p,
+        '',
+        '',
+        '',
+        '',
+        org,
+        { cookies: {} } as any,
+        { cookie: () => {} } as any
+      );
       return r?.url ? { url: r.url } : { refused: r?.message };
     } catch (e) {
       return refusedBy(e);
@@ -120,7 +131,8 @@ const entry: Record<string, (p: string) => Promise<Out>> = {
       return {
         url: (
           await service.startConnectLink(
-            r.output.url.split('/integrations/connect/')[1]
+            r.output.url.split('/integrations/connect/')[1],
+            'browser'
           )
         ).url,
       };
@@ -133,7 +145,10 @@ const entry: Record<string, (p: string) => Promise<Out>> = {
       const { url } = await service.createConnectLink('org-1', p);
       return {
         url: (
-          await service.startConnectLink(url.split('/integrations/connect/')[1])
+          await service.startConnectLink(
+            url.split('/integrations/connect/')[1],
+            'browser'
+          )
         ).url,
       };
     } catch (e) {

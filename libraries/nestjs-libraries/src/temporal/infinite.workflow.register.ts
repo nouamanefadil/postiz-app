@@ -10,6 +10,7 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
       // a workflow that is already running makes start() throw, which is fine
       for (const [name, workflowId] of [
         ['missingPostWorkflow', 'missing-post-workflow'],
+        ['automationCleanupWorkflow', 'automation-cleanup-workflow'],
         ['purgeDeletedWorkflow', 'purge-deleted-workflow'],
       ]) {
         try {

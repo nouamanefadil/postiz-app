@@ -464,7 +464,28 @@ Usually the previous image cannot start against a schema the new image changed.
 1. Look at `/var/log/tayra-deploy/deploy-<run>-failed-container.log` and
    `docker logs --tail 200 postiz` (on the server, not in a public place).
 2. Prefer **rolling forward**: fix the bug, merge, deploy.
-3. Restore the database only as a deliberate decision. It discards everything written
+3. **Back from v2.31.0 to the release before it (v2.26.0 based), without restoring a backup.**
+   The old image refuses to start while the columns added since hold values. Dropping them
+   loses only what they hold (publish confirmation times, granted channel permissions, post
+   notes, new settings), never posts or channels; the old image's `db push` removes the rest
+   of the new schema. If automations were turned on and used, their tables are not empty and
+   the old image still refuses: restore the backup instead.
+   ```bash
+   docker exec -i postiz-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -1' <<'SQL'
+   ALTER TABLE "Organization" DROP COLUMN IF EXISTS "autoLinkPreview";
+   ALTER TABLE "User" DROP COLUMN IF EXISTS "sendInfoEmails", DROP COLUMN IF EXISTS "reviewAskCount",
+     DROP COLUMN IF EXISTS "reviewAskedAt", DROP COLUMN IF EXISTS "reviewClickedAt",
+     DROP COLUMN IF EXISTS "reviewOptOutAt", DROP COLUMN IF EXISTS "reviewBannerClosedAt",
+     DROP COLUMN IF EXISTS "sessionsValidAfter";
+   ALTER TABLE "Credits" DROP COLUMN IF EXISTS "mediaId", DROP COLUMN IF EXISTS "source";
+   ALTER TABLE "Integration" DROP COLUMN IF EXISTS "scopes";
+   ALTER TABLE "Post" DROP COLUMN IF EXISTS "publishedAt", DROP COLUMN IF EXISTS "automationId",
+     DROP COLUMN IF EXISTS "note";
+   SQL
+   cd /opt/postiz && docker compose up -d --no-deps --pull never postiz
+   /opt/tayra-deploy/health-check.sh
+   ```
+4. Restore the database only as a deliberate decision. It discards everything written
    since the backup:
    ```bash
    cd /opt/postiz
