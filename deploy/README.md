@@ -560,6 +560,7 @@ Rollback: copy the backup back over `docker-compose.override.yml`, then
 | Deploy workflow did not start | CI must succeed on a **push** to main; the deploy file must exist on `main`; check the `guard` job (skipped means not the tip of main) |
 | `Permission denied (publickey)` | `VPS_SSH_KEY` / `authorized_keys` mismatch, `AllowUsers` in sshd, or wrong `VPS_USER` / `VPS_SSH_PORT` |
 | `Host key verification failed` | `VPS_KNOWN_HOSTS` missing or wrong host key line |
+| `ssh: connect to host … Connection timed out` | The VPS did not answer 10 connection attempts; production is unchanged. Check the VPS is up, then re-run the failed job |
 | `sudo: a password is required` | `/etc/sudoers.d/tayra-deploy` missing, or the path in it differs from the forced command |
 | `cannot pull … (is the GHCR package public?)` | Setup step 6 |
 | `compose does not use docker-compose.image.yml` | `COMPOSE_FILE` line missing from `/opt/postiz/.env` |

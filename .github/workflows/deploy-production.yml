@@ -149,10 +149,12 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts_deploy
           set +e
           # The forced command on the server ignores everything but this argument.
+          # ConnectionAttempts repeats only a failed TCP connection (they time out now and
+          # then), up to about 3.5 minutes. The deploy command itself is never run twice.
           ssh -i ~/.ssh/deploy_key -p "${VPS_SSH_PORT:-22}" \
             -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts_deploy \
-            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+            -o ConnectTimeout=20 -o ConnectionAttempts=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
             "$VPS_USER@$VPS_HOST" "sha-$SHA"
           rc=$?
           rm -f ~/.ssh/deploy_key
