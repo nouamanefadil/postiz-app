@@ -804,9 +804,11 @@ export const LaunchesComponent = () => {
                 <div>{capitalize(user?.tier?.current || '')} tier</div>
               )}
               <div>
-                {process.env.NEXT_PUBLIC_VERSION
-                  ? process.env.NEXT_PUBLIC_VERSION
-                  : ''}
+                {/* Release only: "v2.31.0-71-gbf91ca03" shows as "v2.31.0" */}
+                {process.env.NEXT_PUBLIC_VERSION?.replace(
+                  /-\d+-g[0-9a-f]+$/,
+                  ''
+                )}
               </div>
             </div>
           </div>

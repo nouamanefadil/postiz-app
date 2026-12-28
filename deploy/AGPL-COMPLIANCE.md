@@ -33,7 +33,8 @@ What exists already:
 - every production image is built from one commit and labelled with it
   (`org.opencontainers.image.revision`); the deployed commit is the image tag
   `sha-<commit>` and is recorded in `/var/lib/tayra-deploy/history`;
-- `NEXT_PUBLIC_VERSION` (`git describe` of the commit) is shown in the app.
+- `NEXT_PUBLIC_VERSION` (`git describe` of the commit) is in the app: the calendar shows
+  its Postiz release, the source link below its exact commit.
 
 - a visible notice, "Tayra Social is based on Postiz and licensed under the GNU
   AGPL-3.0. **Source code**", under the forms of every authentication page and at
