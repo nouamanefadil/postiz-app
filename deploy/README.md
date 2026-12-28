@@ -30,6 +30,7 @@ There is no staging environment. Test locally before opening the PR.
 | `.github/workflows/deploy-production.yml` | Build, publish and deploy after CI passes on `main` |
 | `deploy/vps/deploy.sh` | The only command the deploy SSH key can run. Backup, switch, verify, roll back |
 | `deploy/vps/backup.sh` | `pg_dump` of the Postiz database, verified, newest 7 kept |
+| `deploy/vps/backup-prune.sh` | Daily: deletes database backups older than 90 days (the period the privacy policy states), always keeps the newest |
 | `deploy/vps/health-check.sh` | Container, pm2, API, database, frontend, soak and public URL checks |
 | `deploy/vps/docker-compose.override.yml` | Reference copy of `/opt/postiz/docker-compose.override.yml` (production URLs, which `.env` variables reach the container). Not installed by deploys |
 | `.dockerignore` | Keeps `.env*`, keys and deploy tooling out of the image; keeps `LICENSE` in |
@@ -270,6 +271,15 @@ cd / && rm -r /root/tayra-install
 install -d -o root -g root -m 700 /opt/postiz-backups /opt/postiz-backups/db /var/log/tayra-deploy /var/lib/tayra-deploy
 ```
 The scripts contain no secrets; 755 root-owned means only root can change them.
+
+**Daily backup cleanup.** `backup-prune.sh` goes to `/etc/cron.daily/` instead, without
+its extension (cron ignores file names with a dot):
+```bash
+scp -i ~/.ssh/tayra_vps deploy/vps/backup-prune.sh root@72.62.189.177:/root/backup-prune.sh      # on the Mac
+install -o root -g root -m 755 /root/backup-prune.sh /etc/cron.daily/tayra-backup-prune && rm /root/backup-prune.sh   # on the VPS
+run-parts --test /etc/cron.daily | grep tayra      # must list it
+```
+Undo: `rm /etc/cron.daily/tayra-backup-prune` (then change the privacy policy too).
 
 **Deploy user.** Locked password, only its own group (no `docker`, no `sudo`), and a
 root-owned home so it cannot change its own SSH setup:

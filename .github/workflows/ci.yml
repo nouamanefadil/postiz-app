@@ -105,6 +105,9 @@ jobs:
       - name: Test deploy image cleanup
         run: bash deploy/test/deploy-cleanup.test.sh
 
+      - name: Test backup cleanup
+        run: bash deploy/test/backup-prune.test.sh
+
       - name: Validate Docker Compose file
         run: docker compose -f docker-compose.yaml config --quiet
 
