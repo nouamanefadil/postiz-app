@@ -76,6 +76,10 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: pnpm run prisma-db-push
 
+      # For story-copy.test.ts, which also runs in the image, with the one of Dockerfile.dev
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
       # No REDIS_URL: the tests run on the in-memory Redis mock. Dummy credentials only.
       - name: Regression tests
         env:
@@ -158,5 +162,13 @@ jobs:
             grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" /app/LICENSE
             leaked=$(find /app -name ".env*" -not -path "*/node_modules/*" | head -5)
             [ -z "$leaked" ] || { echo "env files in image: $leaked"; exit 1; }
-            [ -d /app/apps/backend/dist ] && [ -d /app/apps/orchestrator/dist ] && [ -d /app/apps/frontend/.next ]
+            # one test per line: set -e ignores a failure inside a && list
+            [ -d /app/apps/backend/dist ]
+            [ -d /app/apps/orchestrator/dist ]
+            [ -d /app/apps/frontend/.next ]
             echo "image ok: LICENSE present, no .env files, all three apps built"'
+
+      - name: Test the story conversion with the ffmpeg of the image
+        run: |
+          docker run --rm --entrypoint node -e SWC_NODE_PROJECT=apps/backend/test/tsconfig.json \
+            tayra-social:ci -r @swc-node/register apps/backend/test/story-copy.test.ts

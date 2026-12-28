@@ -96,7 +96,7 @@ export class InstagramProvider
     {
       title: COPY_STORIES_SETTING,
       description:
-        'Checks your live video stories every few minutes and prepares each one as a TikTok draft in your calendar. Nothing is sent until you open the draft and post it. Photos, reshared stories and videos with music from the Instagram library are not copied.',
+        'Checks your live stories every few minutes and prepares each one as a TikTok draft in your calendar. Nothing is sent until you open the draft and post it. A photo becomes a 5-second video. Reshared stories and videos with music from the Instagram library are not copied.',
       type: 'checkbox' as const,
       value: false,
     },
@@ -2124,10 +2124,13 @@ export class InstagramProvider
     }
 
     return (data || [])
-      .filter((p: any) => p.media_type === 'VIDEO' && p.media_url)
+      .filter(
+        (p: any) => ['VIDEO', 'IMAGE'].includes(p.media_type) && p.media_url
+      )
       .map((p: any) => ({
         id: String(p.id),
         url: String(p.media_url),
+        photo: p.media_type === 'IMAGE',
         caption: p.caption as string | undefined,
       }))
       .reverse();

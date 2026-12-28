@@ -35,8 +35,10 @@ There is no staging environment. Test locally before opening the PR.
 | `deploy/vps/docker-compose.override.yml` | Reference copy of `/opt/postiz/docker-compose.override.yml` (production URLs, which `.env` variables reach the container). Not installed by deploys |
 | `.dockerignore` | Keeps `.env*`, keys and deploy tooling out of the image; keeps `LICENSE` in |
 
-Upstream files (`Dockerfile.dev`, `docker-compose.yaml`, upstream workflows) are not
-modified, so upstream releases merge cleanly.
+Upstream files (`docker-compose.yaml`, upstream workflows) are not modified, so upstream
+releases merge cleanly. `Dockerfile.dev` has one block of ours, keep it in every merge:
+it installs `ffmpeg`, which turns photo stories into videos for TikTok
+(`story.copy.service.ts`).
 
 ## CI
 
@@ -53,7 +55,7 @@ Runs on every pull request into `main` and every push to `main`.
 | Shellcheck | `deploy/vps/*.sh`, `deploy/test/*.sh` | yes |
 | Deploy cleanup test | `deploy/test/deploy-cleanup.test.sh`: the real `deploy.sh` against a fake `docker` | yes |
 | Compose | `docker compose -f docker-compose.yaml config` | yes |
-| Docker build (PRs) | `Dockerfile.dev`, BuildKit checks, image contents check | yes |
+| Docker build (PRs) | `Dockerfile.dev`, BuildKit checks, image contents check, `story-copy.test.ts` with the image's `ffmpeg` | yes |
 | DB schema gate | label required when `schema.prisma` changes | yes |
 
 Not available, documented instead of faked:
@@ -62,7 +64,7 @@ Not available, documented instead of faked:
   tests are plain scripts in `apps/backend/test/` (excluded from the backend build):
   they exit non-zero on failure, and CI runs every `*.test.ts` there. Run one locally
   with `SWC_NODE_PROJECT=apps/backend/test/tsconfig.json node -r @swc-node/register <file>`,
-  without `REDIS_URL`. Their `tsconfig.json` turns off decorator metadata: the tests
+  without `REDIS_URL` (`story-copy.test.ts` needs `ffmpeg`). Their `tsconfig.json` turns off decorator metadata: the tests
   build classes by hand, and SWC's metadata breaks on the repo's circular imports.
 - **Blocking lint.** The repo-root ESLint config (`eslint.config.mjs`) crashes while
   loading (circular config error in `FlatCompat`), so backend and worker cannot be
@@ -85,8 +87,8 @@ build); the default heap runs out of memory on the backend.
 - Labels: `org.opencontainers.image.source`, `.revision` (commit), `.version`
   (`git describe`), `.licenses=AGPL-3.0`, and `com.maisontayra.prisma-schema-sha256`
   (lets `deploy.sh` warn when the schema changes).
-- Built from the unmodified `Dockerfile.dev`, the same process upstream uses for the
-  official image. `NEXT_PUBLIC_VERSION` is always set: without it the frontend
+- Built from `Dockerfile.dev`, the same process upstream uses for the official image,
+  plus `ffmpeg`. `NEXT_PUBLIC_VERSION` is always set: without it the frontend
   behaves as Postiz's hosted cloud instead of a self-hosted install.
 - `/app/LICENSE` (AGPL-3.0) is in the image. No `.env` file is (verified in CI).
 - BuildKit reuses the base layers (apt, pnpm) of the previous `latest`. Everything
