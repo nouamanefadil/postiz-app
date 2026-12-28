@@ -52,6 +52,17 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   override maxConcurrentJob = 10000;
   dto = TikTokDto;
   editor = 'normal' as const;
+  // UPLOAD: goes to the TikTok inbox, the user publishes it in the TikTok app
+  storyDraftSettings = {
+    title: '',
+    duet: false,
+    stitch: false,
+    comment: false,
+    autoAddMusic: 'no',
+    brand_content_toggle: false,
+    brand_organic_toggle: false,
+    content_posting_method: 'UPLOAD',
+  };
   maxLength() {
     return 2000;
   }

@@ -9,6 +9,7 @@ import { IntegrationRepository } from '@gitroom/nestjs-libraries/database/prisma
 import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import {
   AnalyticsData,
+  COPY_STORIES_SETTING,
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { Integration, Organization } from '@prisma/client';
@@ -89,6 +90,21 @@ export class IntegrationService {
       id,
       additionalSettings
     );
+  }
+
+  async getStoryChannels() {
+    const channels = await this._integrationRepository.getChannelsWithSetting(
+      COPY_STORIES_SETTING
+    );
+    return channels.filter((p) => {
+      try {
+        return JSON.parse(p.additionalSettings || '[]').some(
+          (s: any) => s.title === COPY_STORIES_SETTING && s.value === true
+        );
+      } catch (err) {
+        return false;
+      }
+    });
   }
 
   checkPreviousConnections(org: string, id: string) {
@@ -1279,6 +1295,14 @@ export class IntegrationService {
     );
     const loadOnlyIds = exisingData.map((p) => p.value);
     return difference(id, loadOnlyIds);
+  }
+
+  saveExisingData(methodName: string, integrationId: string, value: string[]) {
+    return this._integrationRepository.saveExisingData(
+      methodName,
+      integrationId,
+      value
+    );
   }
 
   // The tokens of a channel that came from a workflow. A workflow carries the

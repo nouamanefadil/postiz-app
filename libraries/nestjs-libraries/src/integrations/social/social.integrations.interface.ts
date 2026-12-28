@@ -106,14 +106,20 @@ export type AuthTokenDetails = {
   picture?: string;
   username: string;
   scopes?: string[]; // The permissions the user granted, when the platform reports them
-  additionalSettings?: {
-    title: string;
-    description: string;
-    type: 'checkbox' | 'text' | 'textarea';
-    value: any;
-    regex?: string;
-  }[];
+  additionalSettings?: AdditionalSetting[];
 };
+
+export interface AdditionalSetting {
+  title: string;
+  description: string;
+  type: 'checkbox' | 'text' | 'textarea';
+  value: any;
+  regex?: string;
+}
+
+// Tayra Social: the additional setting that turns StoryCopyService on for a
+// channel. Saved with the channel: renaming it turns the copy off.
+export const COPY_STORIES_SETTING = 'Copy stories to TikTok';
 
 export interface ISocialMediaIntegration {
   post(
@@ -306,6 +312,15 @@ export interface SocialProvider
     accessToken: string,
     data: any
   ): Promise<FetchPageInformationResult>;
+  // Offered on every channel of the provider, also those connected before
+  defaultAdditionalSettings?: AdditionalSetting[];
+  // The account's live video stories, oldest first, with a file to download
+  stories?(
+    id: string,
+    accessToken: string
+  ): Promise<{ id: string; url: string; caption?: string }[]>;
+  // Post settings of a story copied to this provider as a draft, without it the provider takes none
+  storyDraftSettings?: Record<string, any>;
   // Automations: the platform webhooks of comments and messages
   grantedScopes?(integration: Integration): Promise<string[] | undefined>; // The permissions the channel's token has now, asked from the platform: fills them for channels connected before they were saved
   automationWebhookGroup?: string; // Providers with the same group share one webhook callback and take each other's deliveries, so they must read the same payload format (Meta apps have a single Instagram callback for Facebook Login and Instagram Login)

@@ -24,5 +24,6 @@ export * from './clipping.workflow';
 export * from './clipping.workflow.v2';
 export * from './encrypt.tokens.workflow';
 export * from './purge.deleted.workflow';
+export * from './story.copy.workflow';
 export * from './automation.workflow';
 export * from './automation.cleanup.workflow';

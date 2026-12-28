@@ -124,6 +124,22 @@ export class IntegrationRepository {
     });
   }
 
+  // Channels ready to be read that saved the setting, on or off
+  async getChannelsWithSetting(title: string) {
+    const channels = await this._integration.model.integration.findMany({
+      where: {
+        additionalSettings: { contains: title },
+        deletedAt: null,
+        // a closed workspace keeps its channels until they are erased
+        organization: { deletedAt: null },
+        disabled: false,
+        refreshNeeded: false,
+        inBetweenSteps: false,
+      },
+    });
+    return Promise.all(channels.map((p) => this.decryptTokens(p)));
+  }
+
   updateCustomName(org: string, id: string, name: string) {
     return this._integration.model.integration.update({
       select: {
