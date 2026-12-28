@@ -12,6 +12,7 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
         ['missingPostWorkflow', 'missing-post-workflow'],
         ['automationCleanupWorkflow', 'automation-cleanup-workflow'],
         ['purgeDeletedWorkflow', 'purge-deleted-workflow'],
+        ['storyCopyWorkflow', 'story-copy-workflow'],
       ]) {
         try {
           await this._temporalService.client

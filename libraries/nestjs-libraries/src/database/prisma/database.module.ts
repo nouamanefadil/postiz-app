@@ -28,6 +28,7 @@ import { ExtractContentService } from '@gitroom/nestjs-libraries/openai/extract.
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
 import { DeepgramService } from '@gitroom/nestjs-libraries/deepgram/deepgram.service';
 import { ClippingService } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.service';
+import { StoryCopyService } from '@gitroom/nestjs-libraries/database/prisma/integrations/story.copy.service';
 import { DataPurgeService } from '@gitroom/nestjs-libraries/database/prisma/purge/data.purge.service';
 import { ClippingRepository } from '@gitroom/nestjs-libraries/database/prisma/clipping/clipping.repository';
 import { AutomationService } from '@gitroom/nestjs-libraries/database/prisma/automations/automation.service';
@@ -106,6 +107,7 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     DeepgramService,
     ClippingService,
     DataPurgeService,
+    StoryCopyService,
     ClippingRepository,
     AutomationService,
     AutomationRepository,

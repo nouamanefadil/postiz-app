@@ -4,6 +4,7 @@ import {
   AutomationComment,
   AutomationEvent,
   AutomationWebhookRequest,
+  COPY_STORIES_SETTING,
   PendingCheckResponse,
   PostDetails,
   PostResponse,
@@ -91,6 +92,15 @@ export class InstagramProvider
   override maxConcurrentJob = 400;
   editor = 'normal' as const;
   dto = InstagramDto;
+  defaultAdditionalSettings = [
+    {
+      title: COPY_STORIES_SETTING,
+      description:
+        'Checks your live video stories every few minutes and prepares each one as a TikTok draft in your calendar. Nothing is sent until you open the draft and post it. Photos, reshared stories and videos with music from the Instagram library are not copied.',
+      type: 'checkbox' as const,
+      value: false,
+    },
+  ];
   maxLength() {
     return 2200;
   }
@@ -2092,6 +2102,35 @@ export class InstagramProvider
   async grantedScopes(integration: Integration) {
     const [accessToken] = integration.token.split('___');
     return FacebookProvider.metaGrantedScopes(accessToken);
+  }
+
+  // Also the stories posted in the Instagram app. Meta leaves media_url out of
+  // videos with licensed music, reshared stories are not listed.
+  async stories(id: string, token: string) {
+    const [accessToken] = token.split('___');
+    const { data, error } = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/stories?fields=id,media_type,media_url,caption&access_token=${accessToken}`,
+        { signal: AbortSignal.timeout(60000) }
+      )
+    ).json();
+    // 190 = expired or revoked token: flags the channel for reconnection.
+    // Meta's message can quote the token, only the code is kept.
+    if (error?.code === 190) {
+      throw new RefreshToken('instagram-stories', '{"code":190}', '{}');
+    }
+    if (error) {
+      throw new Error(`Instagram stories: error ${error.code}`);
+    }
+
+    return (data || [])
+      .filter((p: any) => p.media_type === 'VIDEO' && p.media_url)
+      .map((p: any) => ({
+        id: String(p.id),
+        url: String(p.media_url),
+        caption: p.caption as string | undefined,
+      }))
+      .reverse();
   }
 
   automationEvents(payload: any): AutomationEvent[] {

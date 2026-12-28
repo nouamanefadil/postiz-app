@@ -2,7 +2,10 @@ import 'reflect-metadata';
 
 import { Injectable, Logger } from '@nestjs/common';
 import { XProvider } from '@gitroom/nestjs-libraries/integrations/social/x.provider';
-import { SocialProvider } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
+import {
+  AdditionalSetting,
+  SocialProvider,
+} from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import { LinkedinProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.provider';
 import { RedditProvider } from '@gitroom/nestjs-libraries/integrations/social/reddit.provider';
 import { DevToProvider } from '@gitroom/nestjs-libraries/integrations/social/dev.to.provider';
@@ -246,6 +249,25 @@ export class IntegrationManager {
           [],
       }))
       .filter((p) => p.actions.length);
+  }
+
+  // The channel's saved settings, plus the provider's defaults it doesn't have
+  // yet (channels connected before the setting existed)
+  additionalSettings(providerName: string, saved?: string | null) {
+    const defaults =
+      this.getSocialIntegration(providerName)?.defaultAdditionalSettings;
+    if (!defaults) {
+      return saved || '[]';
+    }
+    let settings: AdditionalSetting[] = [];
+    try {
+      const parsed = JSON.parse(saved || '[]');
+      settings = Array.isArray(parsed) ? parsed : [];
+    } catch (err) {}
+    return JSON.stringify([
+      ...settings,
+      ...defaults.filter((d) => !settings.some((s) => s.title === d.title)),
+    ]);
   }
 
   getInternalPlugs(providerName: string) {
