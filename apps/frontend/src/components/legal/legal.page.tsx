@@ -7,9 +7,8 @@ import { PRIVACY_URL, TERMS_URL } from '@gitroom/helpers/utils/brand';
 
 // Tayra Social: the operator details the Terms and the Privacy Policy need.
 // An empty value is shown on the pages as a highlighted [TOKEN] placeholder, so
-// nothing unconfirmed is published as a fact. The full list of what is still
-// missing (including placeholders inside the page text) is in
-// deploy/LEGAL-CHECKLIST.md.
+// nothing unconfirmed is published as a fact. The sources of each fact and the
+// points left for a lawyer are in deploy/LEGAL-CHECKLIST.md.
 export const LEGAL = {
   // Confirmed by the operator: Tayra Social is run by an individual (natural
   // person, not a company) under the trading name Maison Tayra
@@ -23,13 +22,7 @@ export const LEGAL = {
   phone: '+212 6 63 29 05 59',
   // Confirmed by the operator (2026-11-19): Hostinger data centre in Paris
   hostingLocation: 'Paris, France',
-  // To verify: CNDP declaration / authorisation reference, once obtained
-  cndp: '',
-  // To confirm: competent courts for disputes
-  court: '',
-  // Set to false only once every placeholder is resolved and the text reviewed
-  draft: true,
-  lastUpdated: { en: '19 November 2026', fr: '19 novembre 2026' },
+  lastUpdated: { en: '28 December 2026', fr: '28 décembre 2026' },
 };
 
 export type LegalLang = 'en' | 'fr';
@@ -37,7 +30,7 @@ export type LegalLang = 'en' | 'fr';
 // ?lang=en|fr wins, then the interface language cookie (French interface ->
 // French text), else English. Arabic and the other interfaces read English.
 export const legalLang = async (
-  searchParams: Promise<{ lang?: string }>
+  searchParams: Promise<{ lang?: string }>,
 ): Promise<LegalLang> => {
   const { lang } = await searchParams;
   if (lang === 'en' || lang === 'fr') {
@@ -130,18 +123,16 @@ const UI = {
     updated: 'Last updated:',
     terms: 'Terms',
     privacy: 'Privacy',
+
     signIn: 'Sign in',
-    draft:
-      'Draft: information shown in brackets, such as [DATA_RETENTION_PERIOD_TO_CONFIRM], is still being confirmed.',
   },
   fr: {
     contents: 'Sommaire',
     updated: 'Dernière mise à jour :',
     terms: 'Conditions',
     privacy: 'Confidentialité',
+
     signIn: 'Connexion',
-    draft:
-      'Version provisoire : les informations entre crochets, comme [DATA_RETENTION_PERIOD_TO_CONFIRM], sont en cours de confirmation.',
   },
 };
 
@@ -244,11 +235,7 @@ export const LegalPage = ({
       <p className="mt-[8px] text-[14px]">
         {ui.updated} {LEGAL.lastUpdated[lang]}
       </p>
-      {LEGAL.draft && (
-        <p className="mt-[16px] max-w-[760px] rounded-[8px] bg-[#C9A753]/10 px-[14px] py-[10px] text-[14px] text-[#E5C97A] ring-1 ring-[#C9A753]/30">
-          {ui.draft}
-        </p>
-      )}
+
       <div className="mt-[20px] max-w-[760px] text-[16px] leading-[1.7] [&_a]:text-[#E5C97A] [&_a]:underline [&_a]:underline-offset-2">
         {intro}
       </div>

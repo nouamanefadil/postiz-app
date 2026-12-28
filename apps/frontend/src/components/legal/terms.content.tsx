@@ -441,8 +441,8 @@ const en: LegalDocument = {
           <p>
             If you have a complaint, please contact us first at <ContactEmail />{' '}
             so that we can try to resolve it amicably. If no amicable solution
-            is found, the dispute will be brought before{' '}
-            <Detail value={LEGAL.court} id="COMPETENT_COURT_TO_CONFIRM" />.
+            is found, the dispute will be brought before the courts that have
+            jurisdiction under Moroccan law.
           </p>
         </>
       ),
@@ -889,8 +889,7 @@ const fr: LegalDocument = {
             En cas de réclamation, contactez-nous d&apos;abord à l&apos;adresse{' '}
             <ContactEmail /> afin que nous puissions tenter de la résoudre à
             l&apos;amiable. À défaut de solution amiable, le litige sera porté
-            devant{' '}
-            <Detail value={LEGAL.court} id="COMPETENT_COURT_TO_CONFIRM" />.
+            devant les tribunaux compétents selon le droit marocain.
           </p>
         </>
       ),

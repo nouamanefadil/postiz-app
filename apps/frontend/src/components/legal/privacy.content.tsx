@@ -6,7 +6,6 @@ import {
   LegalLang,
   OperatorDetails,
   OperatorName,
-  Todo,
   legalHref,
 } from '@gitroom/frontend/components/legal/legal.page';
 import { TERMS_URL } from '@gitroom/helpers/utils/brand';
@@ -159,6 +158,14 @@ const cookies: {
     duration: { en: '10 minutes', fr: '10 minutes' },
   },
   {
+    name: 'connect',
+    purpose: {
+      en: 'Links a social account connection to the browser that started it.',
+      fr: 'Associe la connexion d’un compte de réseau social au navigateur qui l’a lancée.',
+    },
+    duration: { en: '1 hour', fr: '1 heure' },
+  },
+  {
     name: 'impersonate',
     purpose: {
       en: 'Used only when an administrator opens an account to provide support.',
@@ -173,7 +180,7 @@ const cookies: {
 
 const permissionsTable = (
   lang: LegalLang,
-  headers: [string, string, string]
+  headers: [string, string, string],
 ) => (
   <div className="overflow-x-auto">
     <table>
@@ -283,11 +290,9 @@ const en: LegalDocument = {
             described in this policy is processed and is responsible for it.
           </p>
           <p>
-            We process personal data in accordance with Moroccan Law No. 09-08
-            on the protection of individuals with regard to the processing of
-            personal data. Formalities with the Moroccan data protection
-            authority (CNDP):{' '}
-            <Detail value={LEGAL.cndp} id="CNDP_FORMALITIES_TO_VERIFY" />.
+            Moroccan Law No. 09-08 on the protection of individuals with regard
+            to the processing of personal data applies to this processing. The
+            Moroccan data protection authority is the CNDP.
           </p>
           <p>
             Contact for privacy questions and requests: <ContactEmail />. Our
@@ -617,12 +622,11 @@ const en: LegalDocument = {
             </li>
             <li>
               Backups: a full copy of the database is made before each software
-              update (not on a fixed schedule). The 7 most recent copies are
-              kept on the server and older ones are deleted automatically, so a
-              copy is kept until seven newer updates have been made. Backups
-              contain all the data in the database at that time, including
-              deleted items and access tokens. Maximum backup age:{' '}
-              <Todo id="DATA_RETENTION_PERIOD_TO_CONFIRM" />.
+              update (not on a fixed schedule). At most the 7 most recent copies
+              are kept on the server, and a daily job deletes copies older than
+              90 days. The most recent copy is always kept, whatever its age.
+              Backups contain all the data in the database at that time,
+              including deleted items and access tokens.
             </li>
             <li>
               Proxy logs (IP address, browser type, requested address and time):
@@ -643,11 +647,9 @@ const en: LegalDocument = {
           <p>
             You can delete your account at any time in{' '}
             <strong>Settings › Delete your account</strong>. Before you do,
-            revoke the AI assistants and applications you authorised in{' '}
-            <strong>Settings › Apps › Approved Apps</strong>, and revoke Tayra
-            Social&apos;s access on each platform (see the next section):
-            account deletion does not do this for you. When you delete your
-            account:
+            revoke Tayra Social&apos;s access on each platform (see the next
+            section): account deletion does not do this for you. When you delete
+            your account:
           </p>
           <ul>
             <li>
@@ -674,40 +676,39 @@ const en: LegalDocument = {
           </ul>
           <p>
             After deletion, the following remain in the database (and the files
-            on the server) until we erase them at your request: the content of
-            posts marked as deleted, uploaded media and their files, comments
-            you wrote, the settings of closed workspaces (name, API key,
-            webhooks, signatures, RSS sources, keys of third-party tools), error
-            records (which can contain post content), notifications, and the
-            authorisations given to AI assistants and applications.
+            on the server) until the daily job erases them 90 days later, or
+            sooner at your request: the content of posts marked as deleted,
+            uploaded media and their files, comments you wrote, the settings of
+            closed workspaces (name, API key, webhooks, signatures, RSS sources,
+            keys of third-party tools), error records (which can contain post
+            content), notifications, and the authorisations given to AI
+            assistants and applications.
           </p>
           <p>
-            <strong>
-              Authorisations you gave to AI assistants and applications are not
-              cancelled when you delete your account: they keep working, and can
-              still access the workspaces concerned, until you revoke them.
-            </strong>{' '}
-            Revoke them yourself in Settings › Apps › Approved Apps before
-            deleting your account. If you have already deleted it, email{' '}
-            <ContactEmail /> and we will review your request.
+            AI assistants and applications you authorised lose access to your
+            workspaces as soon as your account is deleted. Comments you wrote in
+            a workspace that stays open remain there; once your account is
+            erased, they are no longer linked to it.
           </p>
           <h3>Permanent erasure and copies of your data</h3>
           <p>
-            The Service has no self-service data export or permanent erasure. To
-            receive a copy of your data, or to have all remaining data erased,
-            including deleted posts and uploaded files, email us at{' '}
-            <ContactEmail /> from the address of your account. These requests
-            are handled manually: we will review them and reply with what was
-            provided or erased, and with any data that has to be kept. Data in
-            backups is removed when those backups are deleted, as described
-            above.
+            The Service has no self-service data export or immediate permanent
+            erasure. To receive a copy of your data, or to have the remaining
+            data erased before the 90 days, including deleted posts and uploaded
+            files, email us at <ContactEmail /> from the address of your
+            account. These requests are handled manually: we will review them
+            and reply with what was provided or erased, and with any data that
+            has to be kept. Data in backups is removed when those backups are
+            deleted, as described above.
           </p>
           <h3>Deleting data received from Facebook, Instagram or TikTok</h3>
           <p>
             To remove the data we hold about a connected Facebook, Instagram or
-            TikTok account: delete the channel in Tayra Social, remove Tayra
+            TikTok account: delete the channel in Tayra Social and remove Tayra
             Social&apos;s access in the platform&apos;s settings (see the next
-            section), and email <ContactEmail /> to have the stored data erased.
+            section). The stored data is erased automatically 90 days after the
+            channel is deleted. To have it erased sooner, email <ContactEmail />
+            .
           </p>
         </>
       ),
@@ -724,8 +725,9 @@ const en: LegalDocument = {
             marked as deleted: nothing is published to it, its access is no
             longer renewed and no data is retrieved from it, and its posts are
             also marked as deleted (a post scheduled on several channels is
-            deleted on all of them). Its stored tokens remain in our database
-            until we erase them at your request.
+            deleted on all of them). The channel, its stored tokens and its
+            posts are erased from our database 90 days after you delete it, or
+            sooner at your request.
           </p>
           <p>
             <strong>
@@ -808,9 +810,8 @@ const en: LegalDocument = {
             Morocco.
           </p>
           <p>
-            Transfers of personal data outside Morocco are made under the
-            conditions of Law No. 09-08:{' '}
-            <Todo id="CNDP_FORMALITIES_TO_VERIFY" />.
+            Law No. 09-08 also applies to transfers of personal data outside
+            Morocco.
           </p>
         </>
       ),
@@ -886,12 +887,11 @@ const fr: LegalDocument = {
             en est responsable.
           </p>
           <p>
-            Nous traitons les données personnelles conformément à la loi
-            marocaine n° 09-08 relative à la protection des personnes physiques
-            à l&apos;égard du traitement des données à caractère personnel.
-            Formalités auprès de la Commission nationale de contrôle de la
-            protection des données à caractère personnel (CNDP) :{' '}
-            <Detail value={LEGAL.cndp} id="CNDP_FORMALITIES_TO_VERIFY" />.
+            La loi marocaine n° 09-08 relative à la protection des personnes
+            physiques à l&apos;égard du traitement des données à caractère
+            personnel s&apos;applique à ces traitements. L&apos;autorité
+            marocaine de protection des données est la Commission nationale de
+            contrôle de la protection des données à caractère personnel (CNDP).
           </p>
           <p>
             Contact pour les questions et demandes relatives à la vie privée :{' '}
@@ -1255,14 +1255,12 @@ const fr: LegalDocument = {
             <li>
               Sauvegardes : une copie complète de la base de données est
               réalisée avant chaque mise à jour du logiciel (et non selon un
-              calendrier fixe). Les 7 copies les plus récentes sont conservées
-              sur le serveur et les plus anciennes sont supprimées
-              automatiquement : une copie est donc conservée jusqu&apos;à ce que
-              sept mises à jour plus récentes aient été effectuées. Les
-              sauvegardes contiennent toutes les données présentes dans la base
-              à ce moment-là, y compris les éléments supprimés et les jetons
-              d&apos;accès. Ancienneté maximale des sauvegardes :{' '}
-              <Todo id="DATA_RETENTION_PERIOD_TO_CONFIRM" />.
+              calendrier fixe). Au plus les 7 copies les plus récentes sont
+              conservées sur le serveur, et une tâche quotidienne supprime les
+              copies de plus de 90 jours. La copie la plus récente est toujours
+              conservée, quel que soit son âge. Les sauvegardes contiennent
+              toutes les données présentes dans la base à ce moment-là, y
+              compris les éléments supprimés et les jetons d&apos;accès.
             </li>
             <li>
               Journaux du proxy (adresse IP, type de navigateur, adresse
@@ -1285,12 +1283,10 @@ const fr: LegalDocument = {
           <p>
             Vous pouvez supprimer votre compte à tout moment dans{' '}
             <strong>Paramètres › Delete your account</strong> (ce libellé
-            s&apos;affiche en anglais). Avant cela, révoquez les assistants
-            d&apos;IA et applications que vous avez autorisés dans{' '}
-            <strong>Paramètres › Apps › Approved Apps</strong>, et retirez
-            l&apos;accès de Tayra Social sur chaque plateforme (voir la section
-            suivante) : la suppression du compte ne le fait pas pour vous. Lors
-            de la suppression de votre compte :
+            s&apos;affiche en anglais). Avant cela, retirez l&apos;accès de
+            Tayra Social sur chaque plateforme (voir la section suivante) : la
+            suppression du compte ne le fait pas pour vous. Lors de la
+            suppression de votre compte :
           </p>
           <ul>
             <li>
@@ -1322,34 +1318,31 @@ const fr: LegalDocument = {
           </ul>
           <p>
             Après la suppression, les éléments suivants restent dans la base de
-            données (et les fichiers sur le serveur) jusqu&apos;à ce que nous
-            les effacions à votre demande : le contenu des publications marquées
-            comme supprimées, les médias téléversés et leurs fichiers, les
-            commentaires que vous avez rédigés, les paramètres des espaces
-            fermés (nom, clé d&apos;API, webhooks, signatures, sources RSS, clés
-            des outils tiers), les enregistrements d&apos;erreurs (qui peuvent
-            contenir le contenu de publications), les notifications, et les
-            autorisations accordées aux assistants d&apos;IA et applications.
+            données (et les fichiers sur le serveur) jusqu&apos;à ce que la
+            tâche quotidienne les efface 90 jours plus tard, ou plus tôt à votre
+            demande : le contenu des publications marquées comme supprimées, les
+            médias téléversés et leurs fichiers, les commentaires que vous avez
+            rédigés, les paramètres des espaces fermés (nom, clé d&apos;API,
+            webhooks, signatures, sources RSS, clés des outils tiers), les
+            enregistrements d&apos;erreurs (qui peuvent contenir le contenu de
+            publications), les notifications, et les autorisations accordées aux
+            assistants d&apos;IA et applications.
           </p>
           <p>
-            <strong>
-              Les autorisations accordées aux assistants d&apos;IA et aux
-              applications ne sont pas annulées par la suppression du compte :
-              elles restent valables, et donnent toujours accès aux espaces de
-              travail concernés, jusqu&apos;à ce que vous les révoquiez.
-            </strong>{' '}
-            Révoquez-les vous-même dans Paramètres › Apps › Approved Apps avant
-            de supprimer votre compte. Si vous l&apos;avez déjà supprimé,
-            écrivez à <ContactEmail /> et nous examinerons votre demande.
+            Les assistants d&apos;IA et applications que vous avez autorisés
+            perdent l&apos;accès à vos espaces de travail dès la suppression de
+            votre compte. Les commentaires que vous avez rédigés dans un espace
+            de travail qui reste ouvert y sont conservés ; une fois votre compte
+            effacé, ils n&apos;y sont plus associés.
           </p>
           <h3>Effacement définitif et copie de vos données</h3>
           <p>
             Le Service ne propose ni export de données ni effacement définitif
-            en libre-service. Pour recevoir une copie de vos données, ou faire
-            effacer toutes les données restantes, y compris les publications
-            supprimées et les fichiers téléversés, écrivez-nous à{' '}
-            <ContactEmail /> depuis l&apos;adresse de votre compte. Ces demandes
-            sont traitées manuellement : nous les examinerons et vous
+            immédiat en libre-service. Pour recevoir une copie de vos données,
+            ou faire effacer les données restantes avant les 90 jours, y compris
+            les publications supprimées et les fichiers téléversés, écrivez-nous
+            à <ContactEmail /> depuis l&apos;adresse de votre compte. Ces
+            demandes sont traitées manuellement : nous les examinerons et vous
             indiquerons ce qui a été communiqué ou effacé, ainsi que les données
             qui doivent être conservées. Les données présentes dans les
             sauvegardes sont supprimées avec ces sauvegardes, comme indiqué
@@ -1358,10 +1351,11 @@ const fr: LegalDocument = {
           <h3>Supprimer les données reçues de Facebook, Instagram ou TikTok</h3>
           <p>
             Pour supprimer les données que nous détenons sur un compte Facebook,
-            Instagram ou TikTok connecté : supprimez le canal dans Tayra Social,
-            retirez l&apos;accès de Tayra Social dans les paramètres de la
-            plateforme (voir la section suivante), et écrivez à <ContactEmail />{' '}
-            pour faire effacer les données conservées.
+            Instagram ou TikTok connecté : supprimez le canal dans Tayra Social
+            et retirez l&apos;accès de Tayra Social dans les paramètres de la
+            plateforme (voir la section suivante). Les données conservées sont
+            effacées automatiquement 90 jours après la suppression du canal.
+            Pour les faire effacer plus tôt, écrivez à <ContactEmail />.
           </p>
         </>
       ),
@@ -1379,8 +1373,9 @@ const fr: LegalDocument = {
             est publié, son accès n&apos;est plus renouvelé, aucune donnée
             n&apos;en est récupérée, et ses publications sont également marquées
             comme supprimées (une publication programmée sur plusieurs canaux
-            est supprimée sur tous). Ses jetons restent dans notre base de
-            données jusqu&apos;à ce que nous les effacions à votre demande.
+            est supprimée sur tous). Le canal, ses jetons et ses publications
+            sont effacés de notre base de données 90 jours après sa suppression,
+            ou plus tôt à votre demande.
           </p>
           <p>
             <strong>
@@ -1456,7 +1451,7 @@ const fr: LegalDocument = {
       body: (
         <>
           <p>
-            Le serveur qui fait fonctionner le Service est situé :{' '}
+            Le serveur qui fait fonctionner le Service est situé à{' '}
             <Detail
               value={LEGAL.hostingLocation}
               id="HOSTING_LOCATION_TO_VERIFY"
@@ -1468,9 +1463,8 @@ const fr: LegalDocument = {
             transférées et traitées dans des pays autres que le Maroc.
           </p>
           <p>
-            Les transferts de données personnelles hors du Maroc sont effectués
-            dans les conditions prévues par la loi n° 09-08 :{' '}
-            <Todo id="CNDP_FORMALITIES_TO_VERIFY" />.
+            La loi n° 09-08 s&apos;applique également aux transferts de données
+            personnelles hors du Maroc.
           </p>
         </>
       ),
