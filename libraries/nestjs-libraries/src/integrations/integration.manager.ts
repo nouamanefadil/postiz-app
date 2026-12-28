@@ -251,8 +251,8 @@ export class IntegrationManager {
       .filter((p) => p.actions.length);
   }
 
-  // The channel's saved settings, plus the provider's defaults it doesn't have
-  // yet (channels connected before the setting existed)
+  // The channel's saved settings and the provider's defaults: a default keeps
+  // its saved value but always has its current text
   additionalSettings(providerName: string, saved?: string | null) {
     const defaults =
       this.getSocialIntegration(providerName)?.defaultAdditionalSettings;
@@ -265,8 +265,11 @@ export class IntegrationManager {
       settings = Array.isArray(parsed) ? parsed : [];
     } catch (err) {}
     return JSON.stringify([
-      ...settings,
-      ...defaults.filter((d) => !settings.some((s) => s.title === d.title)),
+      ...settings.filter((s) => !defaults.some((d) => d.title === s.title)),
+      ...defaults.map((d) => ({
+        ...d,
+        value: settings.find((s) => s.title === d.title)?.value ?? d.value,
+      })),
     ]);
   }
 

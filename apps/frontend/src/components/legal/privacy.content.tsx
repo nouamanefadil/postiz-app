@@ -48,8 +48,8 @@ const permissions: {
       'instagram_manage_insights',
     ],
     purpose: {
-      en: 'Read the profile of the Instagram professional accounts you select, publish posts, Reels, carousels and Stories, read and answer comments, show account and post analytics, and, only if you turn it on, copy your live video Stories into TikTok drafts.',
-      fr: 'Lire le profil des comptes Instagram professionnels que vous sélectionnez, publier des publications, Reels, carrousels et Stories, lire les commentaires et y répondre, afficher les statistiques du compte et des publications et, uniquement si vous l’activez, copier vos Stories vidéo en cours dans des brouillons TikTok.',
+      en: 'Read the profile of the Instagram professional accounts you select, publish posts, Reels, carousels and Stories, read and answer comments, show account and post analytics, and, only if you turn it on, copy your live Stories into TikTok drafts.',
+      fr: 'Lire le profil des comptes Instagram professionnels que vous sélectionnez, publier des publications, Reels, carrousels et Stories, lire les commentaires et y répondre, afficher les statistiques du compte et des publications et, uniquement si vous l’activez, copier vos Stories en cours dans des brouillons TikTok.',
     },
   },
   {

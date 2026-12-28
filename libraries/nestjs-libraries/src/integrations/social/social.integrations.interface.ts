@@ -314,11 +314,11 @@ export interface SocialProvider
   ): Promise<FetchPageInformationResult>;
   // Offered on every channel of the provider, also those connected before
   defaultAdditionalSettings?: AdditionalSetting[];
-  // The account's live video stories, oldest first, with a file to download
+  // The account's live stories, oldest first, with a file to download: a JPEG or an MP4
   stories?(
     id: string,
     accessToken: string
-  ): Promise<{ id: string; url: string; caption?: string }[]>;
+  ): Promise<{ id: string; url: string; photo: boolean; caption?: string }[]>;
   // Post settings of a story copied to this provider as a draft, without it the provider takes none
   storyDraftSettings?: Record<string, any>;
   // Automations: the platform webhooks of comments and messages
