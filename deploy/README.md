@@ -426,11 +426,9 @@ Change visibility → **Public**. Check that "Manage Actions access" lists
 
 ### 7. Upstream release tags
 
-`git describe` gives the image version (`v2.26.0-9-gc22451b`). The fork has no tags,
-so versions fall back to the short commit until a release tag is pushed:
-```bash
-git push origin v2.26.0     # only after build-containers.yml is disabled (step 1)
-```
+`git describe` gives the image version (`v2.26.0-9-gc22451b`). The fork has no tags: CI
+and the deploy read them from upstream at build time (short commit if that fails). Do not
+push tags to the fork, `release-from-tag.yml` would publish a release here.
 
 ## First deploy (official image → Tayra image)
 
@@ -533,7 +531,7 @@ Never merge upstream `main`. Only tagged, stable releases:
    and `git diff main v2.27.0 --stat -- .github/workflows` (new or renamed workflows).
 5. Resolve conflicts keeping Tayra changes (they are marked `Tayra Social` in comments).
 6. Test locally (`pnpm install`, type checks, `pnpm run dev` against a copy of the data).
-7. `git push origin upstream-sync/v2.27.0 v2.27.0`, open a PR into `main`, add
+7. `git push origin upstream-sync/v2.27.0` (not the tag), open a PR into `main`, add
    `db-schema-reviewed` after the schema review, merge when green.
 8. Disable any new upstream workflow that does not belong in the fork (setup step 1).
 

@@ -80,7 +80,10 @@ jobs:
 
       - name: Image metadata
         id: meta
+        # The fork has no tags: read the release tags from upstream (never push them here).
         run: |
+          git fetch --quiet https://github.com/gitroomhq/postiz-app.git 'refs/tags/v*:refs/tags/v*' \
+            || echo "::warning::Postiz release tags unavailable, the version falls back to the commit"
           {
             echo "version=$(git describe --tags --always)"
             echo "schema=$(sha256sum libraries/nestjs-libraries/src/database/prisma/schema.prisma | cut -d' ' -f1)"

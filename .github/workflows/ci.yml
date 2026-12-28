@@ -129,7 +129,11 @@ jobs:
 
       - name: Version
         id: meta
-        run: echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
+        # Same as deploy-production.yml
+        run: |
+          git fetch --quiet https://github.com/gitroomhq/postiz-app.git 'refs/tags/v*:refs/tags/v*' \
+            || echo "::warning::Postiz release tags unavailable, the version falls back to the commit"
+          echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
 
       # Not pushed. Loaded so the image contents can be verified below.
       - name: Build image (runs pnpm install + pnpm run build)
