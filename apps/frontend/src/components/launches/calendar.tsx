@@ -48,6 +48,8 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
 import { groupBy, sortBy, uniqBy } from 'lodash';
 import SafeImage from '@gitroom/react/helpers/safe.image';
+import { VideoFrame } from '@gitroom/react/helpers/video.frame';
+import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import {
   isBrandMark,
   PlatformIcon,
@@ -1222,6 +1224,7 @@ export const CalendarItem: FC<{
   display: 'day' | 'week' | 'month';
   showTime?: boolean;
   post: Post & {
+    picture?: string;
     integration: Integration;
     tags: {
       tag: Tags;
@@ -1248,6 +1251,11 @@ export const CalendarItem: FC<{
   const { disableXAnalytics } = useVariables();
   const user = useUser();
   const brandMark = isBrandMark(post.integration?.providerIdentifier);
+  const text = stripHtmlValidation('none', post.content, false, true, false);
+  // Tayra Social: a draft, or a post without text, is recognized by its picture
+  const picture = (state === 'DRAFT' || !text) && post.picture;
+  // what must keep its colors on a past post, see below
+  const keepColors = brandMark || !!picture;
   const reconnectSuggested = useReconnectSuggested('calendar');
   const channel = integrations.find((p) => p.id === post.integration?.id);
   const canReconnect = !!suggestedFeatures('calendar', channel).length;
@@ -1444,11 +1452,11 @@ export const CalendarItem: FC<{
           'relative',
           display === 'month' &&
             'mobile:p-[4px] mobile:rounded-[10px] mobile:justify-center',
-          isBeforeNow && !brandMark && '!grayscale'
+          isBeforeNow && !keepColors && '!grayscale'
         )}
       >
-        {/* a past post is grayed out as a whole, a brand mark can't be: its
-            avatar, text and time are instead (see isBrandMark). It is also
+        {/* a past post is grayed out as a whole, a brand mark or a picture can't
+            be: its avatar, text and time are instead (see isBrandMark). A mark is also
             bigger than this avatar, so it sits under it and not on it (above
             the now line, z-[15]), and the avatar-only cards of the phone month
             view go without it */}
@@ -1461,7 +1469,7 @@ export const CalendarItem: FC<{
           <img
             className={clsx(
               'w-[20px] h-[20px] rounded-[8px]',
-              isBeforeNow && brandMark && '!grayscale'
+              isBeforeNow && keepColors && '!grayscale'
             )}
             src={post.integration.picture! || '/no-picture.jpg'}
           />
@@ -1479,11 +1487,32 @@ export const CalendarItem: FC<{
             )}
           />
         </div>
+        {!!picture && (
+          <div
+            role="img"
+            aria-label={t('media', 'Media')}
+            className={clsx(
+              'w-[40px] h-[40px] shrink-0',
+              display === 'month' && 'mobile:hidden'
+            )}
+          >
+            {hasExtension(picture, 'mp4') ? (
+              <VideoFrame url={picture} />
+            ) : (
+              <img
+                className="w-full h-full object-cover rounded-[4px]"
+                src={picture}
+                alt=""
+                loading="lazy"
+              />
+            )}
+          </div>
+        )}
         <div
           className={clsx(
             'w-full flex-1 flex flex-col min-h-[40px]',
             display === 'month' && 'mobile:hidden',
-            isBeforeNow && brandMark && '!grayscale'
+            isBeforeNow && keepColors && '!grayscale'
           )}
         >
           <div className="text-start">
@@ -1491,8 +1520,7 @@ export const CalendarItem: FC<{
           </div>
             <div className="w-full relative">
               <div className="absolute top-0 start-0 w-full text-ellipsis break-words line-clamp-1 text-start">
-                {stripHtmlValidation('none', post.content, false, true, false) ||
-                  t('no_content', 'no content')}
+                {text || (!picture && t('no_content', 'no content'))}
               </div>
             </div>
         </div>
@@ -1500,7 +1528,7 @@ export const CalendarItem: FC<{
           <div
             className={clsx(
               'text-textColor/50 text-[12px] whitespace-nowrap flex items-center',
-              isBeforeNow && brandMark && '!grayscale'
+              isBeforeNow && keepColors && '!grayscale'
             )}
           >
             {fromUtc(post.publishDate).format(isUSCitizen() ? 'hh:mm A' : 'HH:mm')}

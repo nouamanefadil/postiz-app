@@ -23,6 +23,7 @@ import {
   maxSizeStream,
   uploadStreamToStorage,
 } from '@gitroom/nestjs-libraries/upload/custom.upload.validation';
+import { SaveMediaInformationDto } from '@gitroom/nestjs-libraries/dtos/media/save.media.information.dto';
 import { getSsrfSafeDispatcher } from '@gitroom/nestjs-libraries/dtos/webhooks/ssrf.safe.dispatcher';
 
 // Run in the temporary folder of a story, on fixed file names; ffmpeg comes with
@@ -38,6 +39,11 @@ const FROM_VIDEO = 'ffmpeg -nostdin -v error -f mov -i story.mp4 -c:a copy';
 // 2 threads: other apps run on the same server
 const TO_VIDEO =
   '-r 30 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -threads 2 -movflags +faststart video.mp4';
+
+// The first image of the video, for the calendar: showing the video itself
+// there would download up to 1 MB of it
+const picture = (video: string) =>
+  `ffmpeg -nostdin -v error -f mov -i ${video} -frames:v 1 -vf scale=720:-2 -q:v 8 picture.jpg`;
 
 const run = (command: string, cwd: string) => {
   const [program, ...args] = command.split(' ');
@@ -142,7 +148,7 @@ export class StoryCopyService {
                   content: story.caption
                     ? `<p>${escape(story.caption)}</p>`
                     : '',
-                  image: [{ id: media.id, path: media.path }],
+                  image: [media],
                 },
               ],
             })),
@@ -195,18 +201,34 @@ export class StoryCopyService {
         file = 'video.mp4';
       }
 
-      const { originalname, path } = await uploadStreamToStorage(
-        this.storage,
-        Readable.toWeb(createReadStream(join(dir, file))) as any
-      );
-      return await this._mediaService.saveFile(
+      // a story whose picture can't be made is still a draft
+      const thumbnail = await run(picture(file), dir)
+        .then(() => this.upload(dir, 'picture.jpg'))
+        .then(({ path }) => path)
+        .catch((): string | null => null);
+      const { originalname, path } = await this.upload(dir, file);
+      const media = await this._mediaService.saveFile(
         organizationId,
         originalname,
         path
       );
+      if (thumbnail) {
+        await this._mediaService.saveMediaInformation(organizationId, {
+          id: media.id,
+          thumbnail,
+        } as SaveMediaInformationDto);
+      }
+      return { id: media.id, path, ...(thumbnail ? { thumbnail } : {}) };
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  }
+
+  private upload(dir: string, file: string) {
+    return uploadStreamToStorage(
+      this.storage,
+      Readable.toWeb(createReadStream(join(dir, file))) as any
+    );
   }
 
   private async hasUsualRate(dir: string) {

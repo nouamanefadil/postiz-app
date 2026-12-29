@@ -684,16 +684,28 @@ export class PostsService {
     };
   }
 
+  // The calendar gets one small picture of a post, not all of its media: the
+  // thumbnail of the first one, or its file
+  private withPicture({ image, ...post }: any) {
+    let picture = '';
+    try {
+      const [media] = JSON.parse(image || '[]');
+      picture = media?.thumbnail || media?.path || '';
+    } catch (err) {}
+    return { ...post, picture };
+  }
+
   async getPostsMinified(orgId: string, query: GetPostsDto) {
-    return minifyPosts({
-      posts: await this._postRepository.getPosts(orgId, query),
-    });
+    const posts = await this._postRepository.getPosts(orgId, query, true);
+    return minifyPosts({ posts: posts.map((p) => this.withPicture(p)) });
   }
 
   async getPostsList(orgId: string, query: GetPostsListDto) {
-    return minifyPostsList(
-      await this._postRepository.getPostsList(orgId, query)
-    );
+    const list = await this._postRepository.getPostsList(orgId, query);
+    return minifyPostsList({
+      ...list,
+      posts: list.posts.map((p) => this.withPicture(p)),
+    });
   }
 
   searchPosts(orgId: string, query: SearchPostsDto) {
