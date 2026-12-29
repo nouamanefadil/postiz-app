@@ -198,6 +198,7 @@ const leftovers = () =>
   const drafts: any[] = [];
   const notifications: string[] = [];
   const refreshed: string[] = [];
+  const thumbnails: Record<string, string> = {};
   let targets: any[] = [];
   let live: string[] = [];
   let missingFile = '';
@@ -247,6 +248,9 @@ const leftovers = () =>
         id: name,
         path,
       }),
+      saveMediaInformation: async (_: string, media: any) => {
+        thumbnails[media.id] = media.thumbnail;
+      },
     } as any,
     {
       createPost: async (_: string, body: any, method: string) =>
@@ -267,7 +271,8 @@ const leftovers = () =>
       },
       () => service.copyStories()
     );
-  const videoOf = (draft: any) => draft.posts[0].value[0].image[0].path;
+  const mediaOf = (draft: any) => draft.posts[0].value[0].image[0];
+  const videoOf = (draft: any) => mediaOf(draft).path;
   const errors = console.error;
   console.error = () => {};
   const before = leftovers();
@@ -323,6 +328,13 @@ const leftovers = () =>
     ]
   );
 
+  // Each has a small picture for the calendar, kept with the video in the library
+  for (const media of drafts.map(mediaOf)) {
+    assert.equal(thumbnails[media.id], media.thumbnail);
+    assert.match(details(media.thumbnail), /^mjpeg yuvj420p 720x1280, /);
+    assert.ok(readFileSync(stored(media.thumbnail)).length < 150_000);
+  }
+
   // A photo keeps its colours
   const photo = colours(join(dir, 'photo.jpg'));
   const asVideo = colours(stored(videoOf(drafts[2])));
@@ -349,12 +361,23 @@ const leftovers = () =>
   await copyStories();
   assert.equal(drafts.length, 7);
 
+  // Without its small picture a story is still a draft
+  const upload = (service as any).upload;
+  (service as any).upload = (folder: string, file: string) =>
+    file === 'picture.jpg'
+      ? Promise.reject(new Error('no space left'))
+      : upload.call(service, folder, file);
+  live = ['usual.mp4 without picture'];
+  await copyStories();
+  assert.equal(drafts.length, 8);
+  assert.deepEqual(Object.keys(mediaOf(drafts[7])), ['id', 'path']);
+
   // Rejected token: the channel goes through the usual reconnect flow
   assert.deepEqual(refreshed, []);
   rejected = true;
   await copyStories();
   assert.deepEqual(refreshed, ['ig']);
-  assert.equal(drafts.length, 7);
+  assert.equal(drafts.length, 8);
 
   assert.deepEqual(leftovers(), before);
   console.error = errors;

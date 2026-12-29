@@ -49,6 +49,7 @@ export const CalendarContext = createContext({
   trendings: [] as string[],
   posts: [] as Array<
     Post & {
+      picture?: string;
       integration: Integration;
       tags: {
         tag: Tags;
@@ -76,6 +77,7 @@ export const CalendarContext = createContext({
   // List view specific
   listPosts: [] as Array<
     Post & {
+      picture?: string;
       integration: Integration;
       tags: {
         tag: Tags;
